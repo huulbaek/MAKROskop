@@ -5,6 +5,7 @@ relabelled every published file whenever DREAM committed something else (new sho
 databank), although the model had not changed.
 """
 
+import hashlib
 import os
 import subprocess
 import zipfile
@@ -142,3 +143,43 @@ def test_the_note_is_withheld_when_the_checkout_holds_another_zip_than_the_scena
     assert dc.checkout_reference_note(repo, solved_on).startswith("De to filer er lagt i MAKRO-repositoriet hver for sig")
     assert dc.checkout_reference_note(repo, "0123456789ab") is None
     assert dc.checkout_reference_note(repo, "") is None
+
+
+# --- makroskop-qs3.1: DREAM's zips of 2026-10-29 and 2026-12-18 hold the same raw.gms (same equations) with
+# other parameters and data, so the equations' hash alone calls two different models the same.
+
+def solved_from(repo: Path) -> dict[str, str]:
+    """The stamp freesolver writes on a scenario solved from this checkout's baseline."""
+    baseline = hashlib.sha256((repo / "Model/Gdx/baseline.gdx").read_bytes()).hexdigest()[:12]
+    return {"fingerprint": extract.model_fingerprint(repo), "reference": f"baseline.gdx {baseline}"}
+
+
+def test_a_new_baseline_with_the_same_equations_is_another_model(clone) -> None:
+    repo, _commits = clone
+    before = extract.model_version(repo)["fingerprint"]
+    commit(repo, "Model/Gdx/baseline.gdx", b"recalibrated", "2026-12-18")
+    assert extract.model_version(repo)["fingerprint"] != before
+
+
+def test_a_scenario_from_this_checkout_carries_its_version(clone) -> None:
+    repo, commits = clone
+    current = extract.model_version(repo)
+    assert extract.scenario_model_version(solved_from(repo), current) == {**current, "source": "gdx"}
+    assert current["commit"] == commits["baseline"]
+
+
+def test_a_scenario_solved_before_the_baseline_changed_is_reported_as_another_version(clone) -> None:
+    repo, _commits = clone
+    old = solved_from(repo)
+    commit(repo, "Model/Gdx/baseline.gdx", b"recalibrated", "2026-12-18")
+    version = extract.scenario_model_version(old, extract.model_version(repo))
+    assert version["name"] == "anden MAKRO-version"
+    assert version["commit"] == ""
+    assert version["fingerprint"] != extract.model_version(repo)["fingerprint"]  # what the app compares
+
+
+def test_a_scenario_from_the_zips_calibration_point_is_another_version(clone) -> None:
+    # solved before makroskop-f67: same equations, but no baseline.gdx behind it
+    repo, _commits = clone
+    stamp = {"fingerprint": extract.model_fingerprint(repo)}
+    assert extract.scenario_model_version(stamp, extract.model_version(repo))["name"] == "anden MAKRO-version"

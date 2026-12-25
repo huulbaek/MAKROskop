@@ -277,7 +277,7 @@ DATA_BASIS_DA = {
 
 
 # The files in the MAKRO checkout the published data is read from: scenarios are solved on the zip
-# (its fingerprint is stamped in every GDX), the baseline pages come from baseline.gdx.
+# (its equations' hash is stamped in every GDX) from baseline.gdx, which the baseline pages show.
 MODEL_INPUTS = ("Model/deep_dynamic_calibration.zip", "Model/Gdx/baseline.gdx")
 
 
@@ -320,7 +320,7 @@ def inputs_differ_from(makro_root: Path, commit: str, paths: Sequence[str]) -> b
 
 
 def model_version(makro_root: Path, inputs: Sequence[str] = MODEL_INPUTS) -> dict[str, str]:
-    """Name, commit, zip fingerprint and data basis of the checkout's model.
+    """Name, commit, fingerprint (data_fingerprint) and data basis of the checkout's model.
 
     The commit is where `inputs` last changed and the name is the README's version line at that commit,
     so both describe the files the data is read from, whatever DREAM has committed since. Refuses a
@@ -333,12 +333,32 @@ def model_version(makro_root: Path, inputs: Sequence[str] = MODEL_INPUTS) -> dic
     readme = (_git(makro_root, "show", f"{commit}:README.md") if commit else "") \
         or (makro_root / "README.md").read_text(encoding="utf-8")
     name = readme.splitlines()[0].lstrip("# ").strip()
-    return {"name": name, "commit": commit, "fingerprint": model_fingerprint(makro_root),
+    return {"name": name, "commit": commit, "fingerprint": checkout_fingerprint(makro_root),
             "dataBasisDa": DATA_BASIS_DA.get(name, "")}
 
 
+def data_fingerprint(equations: str, reference: str) -> str:
+    """The published identity of a model: its equations and the baseline.gdx the scenarios start from,
+    e.g. 'da9b8e59d651-3a39f7fdee98'.
+
+    Both halves come from the solver's stamp (`fingerprint`, `reference`). The equations' hash is not
+    enough: DREAM's zips of 2026-10-29 and 2026-12-18 hold the same raw.gms with other parameters and
+    data (makroskop-qs3.1). A run from the zip's own calibration point has no baseline half.
+    """
+    baseline = reference.removeprefix("baseline.gdx ") if reference.startswith("baseline.gdx ") else ""
+    return f"{equations}-{baseline}" if equations and baseline else equations
+
+
+def checkout_fingerprint(makro_root: Path) -> str:
+    """data_fingerprint of the checkout's own model files."""
+    baseline = makro_root / "Model/Gdx/baseline.gdx"
+    reference = f"baseline.gdx {hashlib.sha256(baseline.read_bytes()).hexdigest()[:12]}" if baseline.exists() else ""
+    return data_fingerprint(model_fingerprint(makro_root), reference)
+
+
 def model_fingerprint(makro_root: Path) -> str:
-    """sha256 of raw.gms inside the calibration zip — the same stamp freesolver writes into its GDX files."""
+    """sha256 of raw.gms inside the calibration zip — the same stamp freesolver writes into its GDX files.
+    Identifies the equations only; data_fingerprint identifies the model."""
     zip_path = makro_root / "Model/deep_dynamic_calibration.zip"
     if not zip_path.exists():
         return ""
@@ -437,7 +457,7 @@ def scenario_model_version(solver_meta: dict[str, str], current: dict[str, str])
     checkout's name/commit; a stamped file with a different fingerprint is reported
     as unknown-but-different (the app warns); an unstamped file is *assumed* to match.
     """
-    stamped = solver_meta.get("fingerprint", "")
+    stamped = data_fingerprint(solver_meta.get("fingerprint", ""), solver_meta.get("reference", ""))
     if stamped and stamped == current["fingerprint"]:
         return {**current, "source": "gdx"}
     if stamped:
