@@ -952,6 +952,12 @@ def cmd_solve_export(from_year: int, shock_name: str, shock_years: tuple[int, in
           f"{len(undefined)} left undefined (UNDF; lagged stock below {POLE_SLOPE_FLOOR} mia. kr.)"
           + (f": {names}" if names else ""), flush=True)
     meta["pole_jterms"] = f"{n_done} recomputed, {len(undefined)} undefined"
+    n_ratios, no_ratio = recompute_pole_jterms(system.residual_one, window.ratio_pairs, x, floor=RATIO_SLOPE_FLOOR)
+    print(f"housing ratios: {n_ratios} computed, {len(no_ratio)} undefined (owned housing exactly zero)", flush=True)
+    meta["ratio_poles"] = f"{n_ratios} recomputed, {len(no_ratio)} undefined"
+    window.residuals(x, residual)
+    require_solved_after_recompute(residual, window.eq_sel,
+                                   lambda eq: equation_names(convert_dir, {eq + 1}).get(eq + 1, f"closure row {eq}"))
     export_solution_gdx(convert_dir, x, out_path, meta={**meta, "share": "1.0"})
     checkpoint_path.unlink(missing_ok=True)
 
@@ -1444,6 +1450,57 @@ def load_pole_jterm_pairs(convert_dir: Path, is_fixed: np.ndarray) -> list[tuple
             if key in var_idx and not is_fixed[var_idx[key]]]
 
 
+# THE ZERO-STOCK RATIO (makroskop-qs3, 2026-12-25). rKLeje2Bolig[a,t] = qKLejeBolig[a,t]/qBolig[a,t], and
+# rKLeje2Bolig_a is that ratio over a constant. The owned housing of the youngest is small and turns
+# negative under a permanent rate rise (DREAM's own Rente_ufin too), so on the way there each age and
+# year passes a division by zero. The first replay on the December model stopped at share 0.6444, where
+# qBolig(19,2082) was -7e-8 and the ratio -3e6; no step from such a point succeeds, however small. The
+# age-specific ratios are in no other equation, so they are left out and computed after the solve, like
+# the j-terms above. rKLeje2Bolig(tot,t) stays: the land tax uses it. Pairs are in computing order.
+RATIO_POLES = (("E_rKLeje2Bolig_a", "rKLeje2Bolig"), ("E_rKLeje2Bolig_a_a", "rKLeje2Bolig_a"))
+RATIO_SLOPE_FLOOR = 1e-3  # the slopes are 1 and frKLeje2Bolig_t (about 1.4): only an undefined one is below
+
+
+def load_ratio_pole_pairs(convert_dir: Path, is_fixed: np.ndarray) -> list[tuple[int, int]]:
+    """(equation index, ratio variable index) per RATIO_POLES instance, 0-based, free ratios only."""
+    owner = {equation: ratio for equation, ratio in RATIO_POLES}
+    order = {ratio: rank for rank, (_, ratio) in enumerate(RATIO_POLES)}
+    eq_idx: dict[tuple[str, str], int] = {}   # (ratio, "19,2082)") -> equation index
+    var_idx: dict[tuple[str, str], int] = {}
+    section = ""
+    with (convert_dir / "dict.txt").open(encoding="utf-8") as handle:
+        for line in handle:
+            if line.startswith("Equations "):
+                section = "e"
+                continue
+            if line.startswith("Variables "):
+                section = "x"
+                continue
+            if not section or "rKLeje2Bolig" not in line:
+                continue
+            parts = line.split()
+            if len(parts) < 2 or parts[0][0] != section or not parts[0][1:].isdigit():
+                continue
+            symbol, _, args = parts[1].partition("(")
+            index = int(parts[0][1:]) - 1
+            if section == "e" and symbol in owner:
+                eq_idx[owner[symbol], args] = index
+            elif section == "x" and symbol in order:
+                var_idx[symbol, args] = index
+    return [(eq_idx[key], var_idx[key]) for key in sorted(eq_idx, key=lambda k: (order[k[0]], eq_idx[k]))
+            if key in var_idx and not is_fixed[var_idx[key]]]
+
+
+def require_solved_after_recompute(residual: np.ndarray, kept: np.ndarray, name, tol: float = 1e-6) -> None:
+    """Leaving a variable out of the solve is exact only while no kept equation uses it. With the computed
+    values in place the kept equations must still hold; if not, a model change made that untrue."""
+    off = ~(np.abs(residual[kept]) <= tol)  # an undefined residual is off too
+    if off.any():
+        shown = ", ".join(f"{name(eq)}={residual[eq]:.2e}" for eq in kept[off][:5])
+        raise SystemExit(f"{int(off.sum())} equations no longer hold with the left-out variables computed ({shown}): "
+                         "a variable in POLE_JTERMS or RATIO_POLES is used elsewhere in this model")
+
+
 def recompute_pole_jterms(evaluate, pairs: list[tuple[int, int]], x: np.ndarray,
                           floor: float = POLE_SLOPE_FLOOR) -> tuple[int, list[int]]:
     """Solve each dropped pole equation for its j-term at the solved point x, in place.
@@ -1458,7 +1515,7 @@ def recompute_pole_jterms(evaluate, pairs: list[tuple[int, int]], x: np.ndarray,
         x[var] += 1.0
         slope = evaluate(x, eq) - at_frozen
         x[var] -= 1.0
-        if abs(slope) < floor:
+        if not abs(slope) >= floor or not np.isfinite(at_frozen):  # (a NaN slope is not >= either)
             x[var] = np.nan
             undefined.append(var)
         else:
@@ -1675,7 +1732,8 @@ class Window:
     one year ahead (asset prices, investment, hiring and wages move before the instrument does).
 
     The pole j-term equations (POLE_JTERMS) are excluded and their j-terms frozen during the
-    solve; `pole_pairs` lists the excluded instances for recompute_pole_jterms afterwards.
+    solve; `pole_pairs` lists the excluded instances for recompute_pole_jterms afterwards. The same goes
+    for the housing ratios (RATIO_POLES) in `ratio_pairs`.
     """
 
     def __init__(self, system: System, convert_dir: Path, from_year: int,
@@ -1695,6 +1753,9 @@ class Window:
         pairs = load_pole_jterm_pairs(convert_dir, system.is_fixed)
         # the dropped instances, for recompute_pole_jterms after the solve
         self.pole_pairs = [(e, v) for e, v in pairs if eq_year[e] >= from_year]
+        ratios = load_ratio_pole_pairs(convert_dir, system.is_fixed)
+        self.ratio_pairs = [(e, v) for e, v in ratios if eq_year[e] >= from_year]
+        pairs = pairs + ratios
         keep_eq = np.ones(self.n_eq_total, dtype=bool)
         keep_eq[[e for e, _ in pairs]] = False
         keep_var = np.ones(len(system.levels), dtype=bool)
@@ -1712,6 +1773,9 @@ class Window:
         if self.pole_pairs:
             print(f"dropped {len(self.pole_pairs)} implied-rate j-term equations (pole at zero stock); "
                   f"their j-terms are frozen at reference values", flush=True)
+        if self.ratio_pairs:
+            print(f"left out {len(self.ratio_pairs)} housing-ratio equations (division by zero where a young "
+                  f"cohort's owned housing changes sign); computed after the solve", flush=True)
         assert len(self.eq_sel) == len(var_sel), (len(self.eq_sel), len(var_sel))
         self.window_vars = system.free_ids[var_sel]
         self.eq_perm = self.eq_sel[np.argsort(eq_year[self.eq_sel], kind="stable")]
