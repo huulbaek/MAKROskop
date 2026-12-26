@@ -4,7 +4,7 @@
                                       [--shocks-dir PATH] [--out PATH]
 
 DREAM solved the 11 permanent unfinanced shocks of "Shock Reactions in MAKRO" (May 2025) on
-MAKRO 2026-September and published them as Git LFS files in `Analysis/Standard_shocks/Gdx/`
+the current MAKRO version and published them as Git LFS files in `Analysis/Standard_shocks/Gdx/`
 (makroskop-ba1). Their deviations are measured against `Model/Gdx/baseline.gdx`: the zero shock
 reproduces it by construction (standard_shocks.gms asserts it to 1e-5 before any shock file is
 written), so no separate Nulstoed file exists. If DREAM's copy of baseline.gdx sits next to the
@@ -551,7 +551,7 @@ def main() -> None:
         "years": HORIZON,
         "columns": COLUMNS,
         "dream": {
-            "source": "DREAM: standardstød løst på MAKRO 2026-September, offentliggjort som GDX-filer i MAKRO-repositoriet",
+            "source": f"DREAM: standardstød løst på {dream_model['name']}, offentliggjort som GDX-filer i MAKRO-repositoriet",
             "url": GDX_URL,
             "modelDa": f"{dream_model['name']} (commit {dream_model['commit']})",
             "commit": dream_model["commit"],

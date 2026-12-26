@@ -166,8 +166,8 @@ describe('buildAnswer', () => {
 			question, scenario, yearStart: readMeta().yearStart,
 			levels: levelsAt(baseline, y1), nL5: levelsAt(baseline, y1 + 4)?.nL ?? null
 		});
-		expect(answer.tiles.map((t) => t.value)).toEqual(['−7.900', '−1,2', '−0,8']);
-		expect(answer.fiveYear).toMatch(/^Efter 5 år er beskæftigelseseffekten næsten væk/);
+		expect(answer.tiles.map((t) => t.value)).toEqual(['−9.400', '−1,0', '−0,7']);
+		expect(answer.fiveYear).toContain('3.700');
 	});
 });
 

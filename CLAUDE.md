@@ -3,15 +3,18 @@
 Public-facing explorer + license-free solver for MAKRO (DREAM's macroeconomic model
 of Denmark, used by the Finance Ministry). Upstream model: `~/vserver/MAKRO`
 (pristine clone — never modify; we read `Model/deep_dynamic_calibration.zip` and
-`Model/Gdx/baseline.gdx` from it). Current model: MAKRO 2026-September on the zip of
-2026-10-29 (clone at origin/main 41f0b5c; model commit a947c84, fingerprint da9b8e59d651;
-makroskop-f67). Every scenario starts from DREAM's own grundforløb: `freesolver.py reference --gdx
+`Model/Gdx/baseline.gdx` from it). Current model: "MAKRO 2026-December", the zip and
+baseline of 2026-12-18 (model commit 799d504, fingerprint da9b8e59d651-3a39f7fdee98: equations, then
+`baseline.gdx`; makroskop-qs3). The name is ours (`extract.RELEASE_LABELS`; owner's decision): DREAM's README still
+says 2026-September. Its equations are identical to October's, only parameters and data differ. Every scenario starts from DREAM's own grundforløb: `freesolver.py reference --gdx
 baseline.gdx` loads all 5.85 mio. variables of `Model/Gdx/baseline.gdx` into `system.npz` (it solves
 the dump's equations from 2026 on, max residual 9e-11), `_reference.gdx` is that point exported, and
 every scenario GDX is stamped with the reference it started from; `extract.py` and
 `dream_comparison.py` refuse a mix. The model commit in the data is where the files we read
 (`extract.MODEL_INPUTS`: the zip and `baseline.gdx`) last changed upstream, not the clone's HEAD
-(`extract.input_commit`, makroskop-big). Parked: the September model as published until 2026.11.24
+(`extract.input_commit`, makroskop-big). Parked: the model of 2026-10-29 (a947c84, release 2026.11.25) in
+`etl/cache/parked/model_oct2026/` with `shock_gdx_oct2026/`, `shock_gdx_replay_oct2026/` and
+`proposal_gdx_oct2026/` beside it (on the box: the same names under `etl/`); the September model as published until 2026.11.24
 (zip of 2026-09-07, fingerprint bd46c0084e9b, solved from the zip's own calibration point) in
 `etl/cache/parked/model_sep2026/` with its scenario GDX files in `etl/cache/parked/shock_gdx_sep2026/`
 (on the box: `etl/shock_gdx_sep2026`, `proposal_gdx_sep2026`); the June 2026 model in
@@ -117,7 +120,8 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
   numbers the guard test fails until `bun run data:release --changelog "…"`; `bun run data:publish`
   (only with the owner's go-ahead) creates the GitHub Release `data-<v>`. Data licence CC BY 4.0,
   `CITATION.cff` at the repo root. Design: docs/superpowers/specs/2026-09-27-open-data-design.md.
-  Build: `bun run build`.
+  Build: `bun run build`, never while vitest or svelte-check runs: they share `.svelte-kit/generated`, and the
+  build then ships pages that fail at startup (`verify:build` does not notice; makroskop-qs3.5).
 - `etl/` — Python (uv). `extract.py` writes `app/static/data/*.json` from GDX files. It
   refuses to run when a scenario's solver stamp (`makroskop_meta`: shock, factor, delta,
   closure, profile, from_year) disagrees with its `catalog.SHOCK_RUNS` entry, so re-solving at
@@ -180,6 +184,17 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
   converged stages; the checkpoint carries `prev_x`/`prev_share`), falling back to the
   zero-order start when its residual is lower — 2–80× smaller start residuals on the
   12-year test, identical solution to 1e-11.
+- RATIO POLES (makroskop-qs3.3, December 2026 model): a young cohort's owned housing `qBolig[a,t]` can change
+  sign along a shock (Rente: age 19 in 2082), and the age-specific ratios that divide by it then blow up and
+  stall Newton. `Window` leaves these equations out (`RATIO_POLES`, 16,600 of them) and computes the ratios
+  after the solve; nothing else reads them. Instances with too small a slope export as UNDF, counted in the
+  stamp as `ratio_poles`.
+- PARDISO'S UNLUCKY MATRICES (makroskop-qs3.4, 2026-12-26): for a few exact matrices (0.8 % of factorizations
+  on the autumn models, 3.8 % on December's) Pardiso returns garbage every time, whatever the pivoting,
+  ordering or scaling settings and with both MKL 2026.2.1 and 2026.3.0; the same matrix with its values moved
+  by 1e-12 passes (8 of 8 seeds). So a rejected attempt is repeated twice on a nudged copy
+  (`PARDISO_NUDGE`; probe and refinement use the true matrix) before UMFPACK, which on these matrices took up
+  to 63 GB and pushed the shared box into swap. MKL is pinned in `cloud/setup.sh`.
 - THE POLE (dumps up to 2026-09-07 only; from the 2026-10-29 dump DREAM's j-terms are additive
   `jvUdl*`, there is no pole and the code below is a no-op): in the calibration configuration the implied-rate j-terms `jrUdlAktRenter`,
   `jrUdlPasRenter`, `jrUdlAktOmv`, `jrUdlPasOmv` are endogenous (`jr = income·fv/stock − r`),
@@ -247,15 +262,15 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
   `--from-year 2030` on 2026-09-05..07 (`cloud/run_all_2030.sh`; `etl/verify_2030.py` checks the
   stamps and the zero-2029 invariant); the 2029 runs are parked in `etl/cache/parked/shock_gdx_2029`
   and on the box in `etl/shock_gdx_2029`. Comparisons with
-  DREAM must also scale to their shock sizes (1 % of GDP; on the September files: export market
-  ×1.504, offentligt varekøb ×11.43, offentlig beskæftigelse ×6.56, offentlige investeringer ×25.9,
-  overførsler ×3.00 of ours) — `dream_comparison.py` reads the factor from the instrument in DREAM's
+  DREAM must also scale to their shock sizes (1 % of GDP; on the December files: export market
+  ×1.486, offentligt varekøb ×11.99, offentlig beskæftigelse ×6.88, offentlige investeringer ×25.9,
+  overførsler ×2.97 of ours) — `dream_comparison.py` reads the factor from the instrument in DREAM's
   GDX rather than from a hand table.
 - The zip is the plain shock model: the CONVERT dump is `M_base` with `G_endo` (no `*_deep`
   calibration equations, `E_tLukning` present, `uDeltag`/`uh`/`rLoenNash`/`qProdHh_t` exogenous,
   `snLHh`/`shLHh` endogenous), evaluated at the deep-calibration point. Same endogeneity as
   DREAM's standard_shocks.gms — "calibration-configuration exogeneity" is not a source of gaps.
-- MAKRO June and September 2026 have one working topskat step: tMellem/tTopTop are set but rMellemSkatInd/
+- MAKRO June, September and December 2026 have one working topskat step: tMellem/tTopTop are set but rMellemSkatInd/
   rTopTopSkatInd are 0 (GovRevenues.gms:826) — shocking them does nothing.
 
 ## Conventions

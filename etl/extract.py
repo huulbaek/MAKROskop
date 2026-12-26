@@ -276,6 +276,16 @@ DATA_BASIS_DA = {
 }
 
 
+# DREAM can put a new model on main without a new version line in the README. Such a model is named here,
+# keyed on the commit of its files (7 digits), and the label goes no further than that commit.
+# 799d504: README "MAKRO 2026-September", commit message "2026-Efterår - med data baseret på makrobk fra
+# 1. december 2026". The name is MAKROskop's own, after the month of the commit, in DREAM's naming pattern
+# (owner's decision 2026-12-26, makroskop-qs3.2); the data basis is DREAM's wording.
+RELEASE_LABELS = {
+    "799d504": {"name": "MAKRO 2026-December", "dataBasisDa": "Databanken makrobk fra 1. december 2026"},
+}
+
+
 # The files in the MAKRO checkout the published data is read from: scenarios are solved on the zip
 # (its equations' hash is stamped in every GDX) from baseline.gdx, which the baseline pages show.
 MODEL_INPUTS = ("Model/deep_dynamic_calibration.zip", "Model/Gdx/baseline.gdx")
@@ -322,8 +332,8 @@ def inputs_differ_from(makro_root: Path, commit: str, paths: Sequence[str]) -> b
 def model_version(makro_root: Path, inputs: Sequence[str] = MODEL_INPUTS) -> dict[str, str]:
     """Name, commit, fingerprint (data_fingerprint) and data basis of the checkout's model.
 
-    The commit is where `inputs` last changed and the name is the README's version line at that commit,
-    so both describe the files the data is read from, whatever DREAM has committed since. Refuses a
+    The commit is where `inputs` last changed and the name is the README's version line at that commit
+    (or our RELEASE_LABELS for it), so both describe the files the data is read from, whatever DREAM has committed since. Refuses a
     checkout whose inputs are not that commit's files: the fingerprint is read from the working tree.
     """
     commit = input_commit(makro_root, inputs)
@@ -333,8 +343,10 @@ def model_version(makro_root: Path, inputs: Sequence[str] = MODEL_INPUTS) -> dic
     readme = (_git(makro_root, "show", f"{commit}:README.md") if commit else "") \
         or (makro_root / "README.md").read_text(encoding="utf-8")
     name = readme.splitlines()[0].lstrip("# ").strip()
-    return {"name": name, "commit": commit, "fingerprint": checkout_fingerprint(makro_root),
-            "dataBasisDa": DATA_BASIS_DA.get(name, "")}
+    label = next((label for release, label in RELEASE_LABELS.items() if commit.startswith(release)),
+                 {"name": name, "dataBasisDa": DATA_BASIS_DA.get(name, "")})
+    return {"name": label["name"], "commit": commit, "fingerprint": checkout_fingerprint(makro_root),
+            "dataBasisDa": label["dataBasisDa"]}
 
 
 def data_fingerprint(equations: str, reference: str) -> str:

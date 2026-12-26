@@ -28,7 +28,7 @@ for (const view of views) {
 
 const sample = readFileSync(join(build, 'scenarier', 'Rente_ufin', '0.5', 'index.html'), 'utf8');
 check(count(sample, /<title>/g) === 1, 'sample: not exactly one <title>');
-check(sample.includes('<title>ECB-renten +0,5 pct.-point: BNP −0,6 pct. efter 3 år · MAKROskop</title>'), 'sample: <title> is not the card title');
+check(sample.includes('<title>ECB-renten +0,5 pct.-point: BNP −0,5 pct. efter 3 år · MAKROskop</title>'), 'sample: <title> is not the card title');
 for (const tag of ['og:title', 'og:description', 'og:image', 'og:image:alt', 'og:url']) {
 	check(count(sample, new RegExp(`property="${tag}"`, 'g')) === 1, `sample: not exactly one ${tag}`);
 }

@@ -183,3 +183,33 @@ def test_a_scenario_from_the_zips_calibration_point_is_another_version(clone) ->
     repo, _commits = clone
     stamp = {"fingerprint": extract.model_fingerprint(repo)}
     assert extract.scenario_model_version(stamp, extract.model_version(repo))["name"] == "anden MAKRO-version"
+
+
+# --- makroskop-qs3.2: DREAM published the December 2026 model under a README that still said 2026-September.
+
+def test_a_release_dream_did_not_name_gets_our_name_and_its_own_data_basis(clone, monkeypatch) -> None:
+    repo, commits = clone
+    label = {"name": "MAKRO 2026-Ours", "dataBasisDa": "Databanken fra i dag"}
+    monkeypatch.setattr(extract, "RELEASE_LABELS", {commits["baseline"]: label})
+    version = extract.model_version(repo)
+    assert (version["name"], version["dataBasisDa"]) == (label["name"], label["dataBasisDa"])
+    assert version["commit"] == commits["baseline"]  # the reference to DREAM's files stays DREAM's
+
+
+def test_our_name_does_not_follow_to_the_next_model(clone, monkeypatch) -> None:
+    repo, commits = clone
+    monkeypatch.setattr(extract, "RELEASE_LABELS",
+                        {commits["baseline"]: {"name": "MAKRO 2026-Ours", "dataBasisDa": "Databanken fra i dag"}})
+    commit(repo, "Model/Gdx/baseline.gdx", b"the next model", "2027-03-01")
+    version = extract.model_version(repo)
+    assert (version["name"], version["dataBasisDa"]) == ("MAKRO 2026-Test", "")
+
+
+def test_a_directory_without_history_is_named_by_its_readme(tmp_path: Path) -> None:
+    (tmp_path / "README.md").write_text("# MAKRO 2026-Test\n", encoding="utf-8")
+    assert extract.model_version(tmp_path)["name"] == "MAKRO 2026-Test"
+
+
+def test_the_december_2026_model_is_labelled_december() -> None:
+    assert extract.RELEASE_LABELS["799d504"] == {
+        "name": "MAKRO 2026-December", "dataBasisDa": "Databanken makrobk fra 1. december 2026"}

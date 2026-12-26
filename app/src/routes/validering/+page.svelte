@@ -449,8 +449,8 @@
 	<p class="footnote">
 		<strong>Forbehold.</strong> DREAMs tal stammer fra beta-versionen fra 2021 med stødår 2026 og en
 		finansierings- og lukningsopsætning, der afviger i detaljerne. Overensstemmelse inden for cirka
-		±0,2 er, hvad man bør forvente; større afstande peger på forskelle i instrument eller
-		konfiguration.
+		±0,2 er, hvad man bør forvente; større afstande peger på forskelle i instrument,
+		konfiguration eller kalibrering – modellen er kalibreret på ny flere gange siden 2021.
 	</p>
 	<p class="footnote">
 		Kilde:

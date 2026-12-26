@@ -1,14 +1,14 @@
 {
  "personskattereform-2025": {
-  "query": "Beskaeftigelsesfradrag=1.9146&Topskat=-1.7367&Arbejdsudbud_beskaeftigelse=0.1684&Offentlig_varekoeb=-0.8548&Offentlig_Beskaeftigelse=-0.9807&variant=_ufin",
+  "query": "Beskaeftigelsesfradrag=1.9809&Topskat=-1.7975&Arbejdsudbud_beskaeftigelse=0.1684&Offentlig_varekoeb=-0.8968&Offentlig_Beskaeftigelse=-1.0288&variant=_ufin",
   "gapPct": {
-   "qBNP": 0.07,
-   "nL": 0.46,
-   "saldo2bnp": 0.16,
-   "qC": 0.15,
-   "vhW": 0.26
+   "qBNP": 0.1,
+   "nL": 0.39,
+   "saldo2bnp": 0.31,
+   "qC": 0.18,
+   "vhW": 0.47
   },
-  "maxGapPct": 0.46,
-  "exported": "2026-11-25"
+  "maxGapPct": 0.47,
+  "exported": "2026-12-26"
  }
 }
