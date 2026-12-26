@@ -12,14 +12,12 @@ the dump's equations from 2026 on, max residual 9e-11), `_reference.gdx` is that
 every scenario GDX is stamped with the reference it started from; `extract.py` and
 `dream_comparison.py` refuse a mix. The model commit in the data is where the files we read
 (`extract.MODEL_INPUTS`: the zip and `baseline.gdx`) last changed upstream, not the clone's HEAD
-(`extract.input_commit`, makroskop-big). Parked: the model of 2026-10-29 (a947c84, release 2026.11.25) in
-`etl/cache/parked/model_oct2026/` with `shock_gdx_oct2026/`, `shock_gdx_replay_oct2026/` and
-`proposal_gdx_oct2026/` beside it (on the box: the same names under `etl/`); the September model as published until 2026.11.24
-(zip of 2026-09-07, fingerprint bd46c0084e9b, solved from the zip's own calibration point) in
-`etl/cache/parked/model_sep2026/` with its scenario GDX files in `etl/cache/parked/shock_gdx_sep2026/`
-(on the box: `etl/shock_gdx_sep2026`, `proposal_gdx_sep2026`); the June 2026 model in
-`etl/cache/parked/model_jun2026/`, its 82 scenario GDX files in `etl/cache/parked/shock_gdx_jun2026/`,
-the June-sized proposal solve in `etl/cache/parked/proposal_gdx_junesizing/`. A model-version bump = park the
+(`extract.input_commit`, makroskop-big). Older versions were
+deleted locally on 2026-12-26 to free space. Their zip and `baseline.gdx` are in the clone's history: June
+97464d1; September zip fd33edd (fingerprint bd46c0084e9b, solved from the zip's own calibration point until
+release 2026.11.24); October zip a947c84 (release 2026.11.25); baseline 7cdf9d4 for the last two. The box still has
+October's files (`etl/*_oct2026`, `etl/cache/parked/model_oct2026`) and September's (`*_sep2026`); June's
+solved files are gone. A model-version bump = park the
 current model, pull the clone, re-run `freesolver.py parse`/`check` (the variable count is read from
 `dict.txt`), `freesolver.py reference --gdx <clone>/Model/Gdx/baseline.gdx` and `check` again (both are
 in `cloud/setup.sh`), `cloud/run_baseline_all.sh` on the box (exports `_reference.gdx`, then the
@@ -120,8 +118,9 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
   numbers the guard test fails until `bun run data:release --changelog "…"`; `bun run data:publish`
   (only with the owner's go-ahead) creates the GitHub Release `data-<v>`. Data licence CC BY 4.0,
   `CITATION.cff` at the repo root. Design: docs/superpowers/specs/2026-09-27-open-data-design.md.
-  Build: `bun run build`, never while vitest or svelte-check runs: they share `.svelte-kit/generated`, and the
-  build then ships pages that fail at startup (`verify:build` does not notice; makroskop-qs3.5).
+  Build: `bun run build`, never while vitest, svelte-check or the dev server runs: they rewrite the
+  build name in `.svelte-kit/generated`, and pages and scripts then disagree and nothing starts.
+  `verify:build` refuses such a build (`scripts/startup-check.ts`, makroskop-qs3.5).
 - `etl/` — Python (uv). `extract.py` writes `app/static/data/*.json` from GDX files. It
   refuses to run when a scenario's solver stamp (`makroskop_meta`: shock, factor, delta,
   closure, profile, from_year) disagrees with its `catalog.SHOCK_RUNS` entry, so re-solving at
@@ -260,8 +259,8 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
   (uXMarked +1 %): the anticipated run's year-1 wage response is 2.5× DREAM's and the employment
   peak is 22 % lower than the unanticipated run's. All 76 scenarios were re-solved with
   `--from-year 2030` on 2026-09-05..07 (`cloud/run_all_2030.sh`; `etl/verify_2030.py` checks the
-  stamps and the zero-2029 invariant); the 2029 runs are parked in `etl/cache/parked/shock_gdx_2029`
-  and on the box in `etl/shock_gdx_2029`. Comparisons with
+  stamps and the zero-2029 invariant); the 2029 runs were deleted
+  on 2026-12-26. Comparisons with
   DREAM must also scale to their shock sizes (1 % of GDP; on the December files: export market
   ×1.486, offentligt varekøb ×11.99, offentlig beskæftigelse ×6.88, offentlige investeringer ×25.9,
   overførsler ×2.97 of ours) — `dream_comparison.py` reads the factor from the instrument in DREAM's

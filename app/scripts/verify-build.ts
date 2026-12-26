@@ -11,6 +11,7 @@ import { embedEntries } from '../src/lib/embed';
 import { maxScales, readMeta, readProposalChecks, readScenario } from '../src/lib/server/scenarios';
 import { PROPOSALS } from '../src/lib/proposals';
 import { isPublishable } from '../src/lib/proposal';
+import { startupProblems } from './startup-check';
 
 const build = join(process.cwd(), 'build');
 const failures: string[] = [];
@@ -135,6 +136,11 @@ for (const file of htmlFiles) {
 }
 for (const [href, file] of dataLinks) check(existsSync(join(build, href)), `${file}: link to missing ${href}`);
 
+// The pages can start: static checks above pass on a build where nothing is interactive (makroskop-qs3.5).
+const texts = (files: string[]) => new Map(files.map((f) => [f.replaceAll('\\', '/'), readFileSync(join(build, f), 'utf8')]));
+const scriptFiles = (readdirSync(join(build, '_app'), { recursive: true, encoding: 'utf8' }) as string[]).filter((f) => f.endsWith('.js'));
+failures.push(...startupProblems(texts(htmlFiles), texts(scriptFiles.map((f) => join('_app', f)))));
+
 // Proposal pages (makroskop-48o): exactly the publishable proposals are prerendered, each with its own <title>.
 const proposalChecks = readProposalChecks();
 for (const p of PROPOSALS) {
@@ -159,4 +165,4 @@ if (failures.length) {
 	console.error(`verify-build: ${failures.length} problem(s)\n` + failures.slice(0, 20).join('\n'));
 	process.exit(1);
 }
-console.log(`verify-build: ${views.length} views, ${embeds.length} embeds and ${derived.length} data files, pages and images present, tags correct, ${dataLinks.size} data links in ${htmlFiles.length} pages resolve`);
+console.log(`verify-build: ${views.length} views, ${embeds.length} embeds and ${derived.length} data files, pages and images present, tags correct, ${dataLinks.size} data links in ${htmlFiles.length} pages resolve, pages and scripts are from one build`);
