@@ -11,7 +11,8 @@ export PATH="$HOME/.local/bin:$PATH"
 cd etl
 uv sync --frozen
 # MKL Pardiso: x86-only, big speedup for the factorizations; fine if it fails elsewhere
-uv pip install pypardiso && echo "pypardiso installed (MKL Pardiso backend active)" || echo "pypardiso unavailable — SuperLU fallback"
+# Pinned, so that setting up again does not change the numerical library between two model versions
+uv pip install pypardiso==0.4.7 mkl==2026.2.1 intel-openmp==2026.2.1 && echo "pypardiso installed (MKL Pardiso backend active)" || echo "pypardiso unavailable — SuperLU fallback"
 
 mkdir -p cache/convert
 unzip -o -q ../data/deep_dynamic_calibration.zip -d cache/convert

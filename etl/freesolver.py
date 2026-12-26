@@ -1299,6 +1299,9 @@ PARDISO_IPARM = {1: 1, 2: 2, 4: 0, 5: 0, 6: 0, 8: 10, 10: 6, 11: 1, 13: 1, 18: -
                  24: 0, 25: 0, 27: 0, 28: 0, 31: 0, 34: 0, 35: 0, 36: 0, 37: 0, 56: 0, 60: 0}
 
 
+PARDISO_NUDGE = 1e-12  # relative size of the change in the matrix for another attempt
+
+
 def make_direct_solver(matrix):
     """Factorize once, return a verified solve callable.
 
@@ -1310,6 +1313,14 @@ def make_direct_solver(matrix):
     (a good preconditioner is all Newton needs). Rejected backends fall through to
     UMFPACK, then SuperLU (never observed to fail). Rows are equilibrated first
     (row scales span ~1e-2..1e5).
+
+    A rejected Pardiso factorization is tried again on a copy of the matrix with every value moved by
+    about 1e-12 of itself (makroskop-qs3.4). The garbage belongs to the exact matrix: one that was saved
+    failed in every attempt, with other pivoting, ordering and scaling settings too, and passed when
+    nudged, with another fill-in. Presumably near-ties in the matching are broken badly for it. The probe and
+    every refinement use the true matrix, so the nudge does not reach the solution. An attempt costs 45 s
+    and 10 GB; UMFPACK ten minutes and up to 63 GB, more than the box has. 0.8 pct. of the
+    factorizations were rejected on the September and October 2026 models, 3.8 pct. on December's.
     """
     import os
     from scipy import sparse
@@ -1322,16 +1333,21 @@ def make_direct_solver(matrix):
     scaled = (sparse.diags(scale) @ csr).tocsr()
     n = csr.shape[0]
 
-    def build(backend: str):
+    def build(backend: str, earlier: int):
+        """A solve callable from one factorization; `earlier` attempts with this backend were rejected."""
         if backend == "pardiso":
             import pypardiso
+            target = scaled
+            if earlier:
+                target = scaled.copy()
+                target.data *= 1.0 + PARDISO_NUDGE * np.random.default_rng(earlier).standard_normal(target.nnz)
             solver = pypardiso.PyPardisoSolver()
             for index, value in PARDISO_IPARM.items():
                 solver.set_iparm(index, value)
-            solver.factorize(scaled)
+            solver.factorize(target)
 
             def solve(b):
-                return solver.solve(scaled, scale * b)
+                return solver.solve(target, scale * b)
 
             solve.cleanup = lambda: solver.free_memory(everything=True)
             return solve
@@ -1366,13 +1382,13 @@ def make_direct_solver(matrix):
             refined = np.linalg.norm(csr @ sol - probe_rhs) / probe_norm
         return raw, refined
 
-    order = os.environ.get("FREESOLVER_BACKEND", "pardiso,umfpack,superlu").split(",")
-    for backend in order:
-        backend = backend.strip()
+    order = os.environ.get("FREESOLVER_BACKEND", "pardiso,pardiso,pardiso,umfpack,superlu").split(",")
+    order = [backend.strip() for backend in order]
+    for attempt, backend in enumerate(order):
         if backend == "pardiso" and _PARDISO_REJECTIONS[0] >= 3:
-            continue  # three rejections in a row: skip the 40 s + memory spike for the rest of the run
+            continue  # all three attempts at one matrix failed: leave Pardiso alone for the rest of the run
         try:
-            solve_fn = build(backend)
+            solve_fn = build(backend, order[:attempt].count(backend))
         except ImportError:
             continue
         rel, refined = verify(solve_fn)
@@ -1383,7 +1399,8 @@ def make_direct_solver(matrix):
                 _PARDISO_REJECTIONS[0] = 0
             return solve_fn
         print(f"  {backend}: factorization rejected (probe rel residual {rel:.1e}, "
-              f"refined {refined:.1e}), falling back", flush=True)
+              f"refined {refined:.1e}), "
+              f"{'trying again' if backend in order[attempt + 1:] else 'falling back'}", flush=True)
         if backend == "pardiso":
             _PARDISO_REJECTIONS[0] += 1
         # free the rejected factorization BEFORE building the next backend —
