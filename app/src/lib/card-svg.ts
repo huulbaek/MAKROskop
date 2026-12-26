@@ -1,5 +1,5 @@
-/** The share card as an SVG string: wordmark, kicker, headline, sparkline, three tiles,
- *  footer. Light palette only — a static image cannot follow the viewer's theme — with the
+/** The share card as an SVG string: wordmark, kicker, headline, sparkline, a row of tiles,
+ *  footer; for scenario views and for proposal presets (proposal-card.ts). Light palette only — a static image cannot follow the viewer's theme — with the
  *  light-theme tokens of src/app.css (:root). Rasterised by scripts/render-card.ts. */
 import type { CardData } from './card';
 import { wrapLines } from './text';
@@ -16,6 +16,18 @@ export const LIGHT = {
 	makro: '#0f9a92'
 };
 
+/** What the drawing needs, whatever the card is about. */
+export interface CardPicture {
+	kicker: string;
+	headline: string;
+	subline: string;
+	/** qBNP deviation, one value a year */
+	sparkline: (number | null)[];
+	sparklineLabel: string;
+	tiles: { label: string; value: string | null; unit: string }[];
+	footer: string;
+}
+
 export const FONT_FAMILIES = { display: 'Newsreader', body: 'IBM Plex Sans', mono: 'IBM Plex Mono' };
 
 const W = 1200;
@@ -24,6 +36,11 @@ const M = 72;
 const HEADLINE_WIDTH = 690; // leaves room for the sparkline on the right
 const HEADLINE_SIZES = [72, 62, 54];
 const DISPLAY_EM = 0.46; // average advance of Newsreader SemiBold, em per character
+const SUBLINE_SIZE = 26;
+const SUBLINE_SMALL = 22; // two lines
+const SUBLINE_LEADING = 28;
+const SUBLINE_BOTTOM = 390; // the tile labels start below this
+const BODY_EM = 0.53; // average advance of IBM Plex Sans
 
 export function escapeXml(text: string): string {
 	return text
@@ -51,6 +68,15 @@ export function fitHeadline(text: string): { size: number; lines: string[] } {
 	throw new Error(`headline does not fit the card: "${text}"`);
 }
 
+/** One line at the normal size, else two smaller ones. Throws like fitHeadline when neither fits. */
+function fitSubline(text: string): { size: number; lines: string[] } {
+	const wrap = (size: number) => wrapLines((t) => t.length * BODY_EM * size, text, HEADLINE_WIDTH);
+	if (wrap(SUBLINE_SIZE).length === 1) return { size: SUBLINE_SIZE, lines: [text] };
+	const lines = wrap(SUBLINE_SMALL);
+	if (lines.length <= 2) return { size: SUBLINE_SMALL, lines };
+	throw new Error(`subline does not fit the card: "${text}"`);
+}
+
 /** Polyline through the non-null values, y scaled to the box with zero inside it. */
 export function sparklinePath(
 	values: (number | null)[], box: { x: number; y: number; w: number; h: number }
@@ -73,7 +99,24 @@ function text(x: number, y: number, content: string, attrs: string): string {
 	return `<text x="${x}" y="${y}" ${attrs}>${escapeXml(content)}</text>`;
 }
 
+/** A scenario view's card: the shock year counts as year 1 and the sparkline as years after it. */
+export function scenarioPicture(card: CardData): CardPicture {
+	return {
+		kicker: card.kicker,
+		headline: card.headline,
+		subline: card.subline,
+		sparkline: card.sparkline,
+		sparklineLabel: 'BNP, år 0–15 efter stødet',
+		tiles: card.tiles.map((t) => ({ label: `${t.label}, år ${t.year}`, value: t.value, unit: t.unit })),
+		footer: `${card.model} · MAKROskops frie løser`
+	};
+}
+
 export function cardSvg(card: CardData): string {
+	return pictureSvg(scenarioPicture(card));
+}
+
+export function pictureSvg(card: CardPicture): string {
 	const { display, body, mono } = FONT_FAMILIES;
 	const parts: string[] = [];
 	parts.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
@@ -92,20 +135,25 @@ export function cardSvg(card: CardData): string {
 		y += lineHeight;
 	}
 	const lastHeadlineBaseline = y - lineHeight;
-	parts.push(text(M, Math.round(lastHeadlineBaseline + 40), card.subline, `font-family="${body}" font-size="26" fill="${LIGHT.muted}"`));
+	const subline = fitSubline(card.subline);
+	subline.lines.forEach((line, i) => {
+		const baseline = Math.round(lastHeadlineBaseline + 40 + i * SUBLINE_LEADING);
+		if (baseline > SUBLINE_BOTTOM) throw new Error(`subline does not fit the card: "${card.subline}"`);
+		parts.push(text(M, baseline, line, `font-family="${body}" font-size="${subline.size}" fill="${LIGHT.muted}"`));
+	});
 
-	// sparkline: qBNP years 0..15 after the shock, texture at the right
+	// sparkline: qBNP, texture at the right
 	const box = { x: 828, y: 168, w: 300, h: 110 };
 	const { line, zeroY } = sparklinePath(card.sparkline, box);
 	parts.push(`<line x1="${box.x}" y1="${zeroY.toFixed(1)}" x2="${box.x + box.w}" y2="${zeroY.toFixed(1)}" stroke="${LIGHT.axis}" stroke-width="1"/>`);
 	if (line) parts.push(`<path d="${line}" fill="none" stroke="${LIGHT.series}" stroke-width="3" stroke-opacity="0.6" stroke-linejoin="round" stroke-linecap="round"/>`);
-	parts.push(text(box.x, box.y + box.h + 28, 'BNP, år 0–15 efter stødet', `font-family="${body}" font-size="18" fill="${LIGHT.muted}"`));
+	parts.push(text(box.x, box.y + box.h + 28, card.sparklineLabel, `font-family="${body}" font-size="18" fill="${LIGHT.muted}"`));
 
-	// three tiles
-	const column = (W - 2 * M) / 3;
+	// tiles
+	const column = (W - 2 * M) / card.tiles.length;
 	card.tiles.forEach((tile, i) => {
 		const x = M + i * column;
-		parts.push(text(x, 420, `${tile.label}, år ${tile.year}`, `font-family="${body}" font-size="22" font-weight="500" fill="${LIGHT.muted}"`));
+		parts.push(text(x, 420, tile.label, `font-family="${body}" font-size="22" font-weight="500" fill="${LIGHT.muted}"`));
 		if (tile.value == null) {
 			parts.push(text(x, 510, '–', `font-family="${display}" font-size="84" font-weight="500" fill="${LIGHT.muted}"`));
 		} else {
@@ -116,7 +164,7 @@ export function cardSvg(card: CardData): string {
 
 	// footer
 	parts.push(`<line x1="${M}" y1="584" x2="${W - M}" y2="584" stroke="${LIGHT.rule}" stroke-width="1"/>`);
-	parts.push(text(M, 614, `${card.model} · MAKROskops frie løser`, `font-family="${body}" font-size="20" fill="${LIGHT.muted}"`));
+	parts.push(text(M, 614, card.footer, `font-family="${body}" font-size="20" fill="${LIGHT.muted}"`));
 	parts.push(text(W - M, 614, 'makroskop.nodalit.com', `text-anchor="end" font-family="${mono}" font-size="20" fill="${LIGHT.muted}"`));
 	parts.push('</svg>');
 	return parts.join('\n');

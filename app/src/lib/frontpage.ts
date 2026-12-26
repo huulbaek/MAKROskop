@@ -125,6 +125,8 @@ export function buildAnswer(input: {
 export interface PageHead {
 	title: string;
 	description: string;
+	/** The page's own share picture in /og/, instead of the site's. */
+	image?: { file: string; alt: string };
 }
 
 /** The front page's <title> and description; the description carries the default answer. */

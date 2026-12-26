@@ -1,11 +1,13 @@
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildCard, solvedViews } from '../src/lib/card';
 import { fitHeadline } from '../src/lib/card-svg';
 import { levelsAt, maxScales, readBaseline, readMeta, readScenario, scenarioExists } from '../src/lib/server/scenarios';
-import { generateCards } from './og-images';
+import { publishedProposals } from '../src/lib/server/proposals';
+import { generateCards, generateProposalCards } from './og-images';
+import { pngSize } from './render-card';
 
 const DISPLAY_EM = 0.46;
 const HEADLINE_WIDTH = 690;
@@ -55,5 +57,17 @@ describe('generateCards', () => {
 		expect(files).toContain('Rente_ufin_-0.75.png');
 		expect(files).toContain('Rente_ufin_2.png');
 		expect(existsSync(join(out, 'Rente_ufin_1.png'))).toBe(false);
+	});
+});
+
+describe('generateProposalCards', () => {
+	const out = mkdtempSync(join(tmpdir(), 'og-forslag-'));
+	afterAll(() => rmSync(out, { recursive: true, force: true }));
+	it('writes one 1200×630 PNG per published proposal', () => {
+		const ids = publishedProposals().map((p) => p.id);
+		expect(ids).toContain('skattereform-2026');
+		expect(generateProposalCards(out)).toBe(ids.length);
+		expect(readdirSync(out).sort()).toEqual(ids.map((id) => `forslag-${id}.png`).sort());
+		for (const file of readdirSync(out)) expect(pngSize(readFileSync(join(out, file)))).toEqual({ width: 1200, height: 630 });
 	});
 });

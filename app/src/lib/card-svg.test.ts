@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sample } from './card.fixture';
-import { cardSvg, escapeXml, fitHeadline, sparklinePath } from './card-svg';
+import { cardSvg, escapeXml, fitHeadline, pictureSvg, scenarioPicture, sparklinePath } from './card-svg';
 
 describe('escapeXml', () => {
 	it('escapes the five XML specials', () => {
@@ -74,5 +74,27 @@ describe('cardSvg', () => {
 	it('renders a missing tile value as an en dash and escapes text', () => {
 		expect(svg).toContain('>–<');
 		expect(cardSvg({ ...sample, headline: 'A & B' })).toContain('A &amp; B');
+	});
+});
+
+describe('pictureSvg', () => {
+	const picture = scenarioPicture(sample);
+	const sublines = (svg: string) => [...svg.matchAll(/<text x="72" y="(\d+)" font-family="IBM Plex Sans" font-size="(\d+)" fill="#67746f">/g)]
+		.map((m) => ({ y: Number(m[1]), size: Number(m[2]) }))
+		.filter((t) => t.y < 420);
+	it('spreads four tiles evenly over the width', () => {
+		const tile = { label: 'BNP i 2035', value: '+0,25', unit: 'pct.' };
+		const svg = pictureSvg({ ...picture, tiles: [tile, tile, tile, tile] });
+		expect([...svg.matchAll(/<text x="(\d+)" y="510"/g)].map((m) => Number(m[1]))).toEqual([72, 336, 600, 864]);
+	});
+	it('wraps a long subline into smaller lines that end above the tiles', () => {
+		const long = 'Regeringen (S, V, M), Danmarksdemokraterne, Det Konservative Folkeparti, Radikale Venstre og Nye Borgerlige';
+		const lines = sublines(pictureSvg({ ...picture, headline: 'Personskattereform 2025/26', subline: long }));
+		expect(lines.length).toBe(2);
+		expect(Math.max(...lines.map((l) => l.y))).toBeLessThan(385);
+		expect(sublines(pictureSvg(picture))).toEqual([{ y: 340, size: 26 }]);
+	});
+	it('throws when the subline cannot fit above the tiles', () => {
+		expect(() => pictureSvg({ ...picture, subline: 'Et meget langt navn '.repeat(20).trim() })).toThrow(/does not fit the card/);
 	});
 });

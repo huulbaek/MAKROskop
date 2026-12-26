@@ -95,6 +95,8 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
   `/pakke/forslag/<id>/`, `/pakke/metode/` (the `/pakke/` workbench and `/pakke/forslag/<id>/`
   live in the route group `app/src/routes/pakke/(workbench)/`; the method note is
   `app/src/routes/pakke/metode/`). Design: docs/superpowers/specs/2026-09-28-proposal-presets-design.md.
+  Each published proposal has its own share picture, `build/og/forslag-<id>.png` (makroskop-gnp.11): content in
+  `lib/proposal-card.ts`, the same figures for every proposal (GDP and the public balance in 2035 and 2050).
   Validering (two-solver comparison, DREAM's 2021 multipliers via `etl/multipliers.py`,
   DREAM's 11 published standard-shock GDX files via `etl/dream_comparison.py` (makroskop-ba1.3):
   reads `Analysis/Standard_shocks/Gdx/*_ufin.gdx` from the pristine clone against

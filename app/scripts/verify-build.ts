@@ -150,6 +150,8 @@ for (const p of PROPOSALS) {
 	if (!listed || !existsSync(file)) continue;
 	const html = readFileSync(file, 'utf8');
 	check(html.includes(`<title>${p.titleDa} regnet i MAKRO · MAKROskop</title>`), `/pakke/forslag/${p.id}/: <title>`);
+	check(existsSync(join(build, 'og', `forslag-${p.id}.png`)), `/pakke/forslag/${p.id}/: missing image build/og/forslag-${p.id}.png`);
+	check(html.includes(`property="og:image" content="https://makroskop.nodalit.com/og/forslag-${p.id}.png"`), `/pakke/forslag/${p.id}/: og:image is not its own card`);
 	check(/class="card proposal[ "]/.test(html), `/pakke/forslag/${p.id}/: the proposal card is not in the prerendered HTML`);
 }
 

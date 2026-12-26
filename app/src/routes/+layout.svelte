@@ -71,9 +71,11 @@
 	);
 	/** The tab title: the card's headline number, the front page's own, else the page name. Only the layout sets <title>. */
 	const title = $derived(card ? `${card.title} · MAKROskop` : head ? head.title : current ? `${current.label} · MAKROskop` : 'MAKROskop');
-	const ogImage = $derived(card ? `${SITE_URL}/og/${card.image}` : `${SITE_URL}/og.png`);
+	const ogFile = $derived(card?.image ?? head?.image?.file);
+	const ogImage = $derived(ogFile ? `${SITE_URL}/og/${ogFile}` : `${SITE_URL}/og.png`);
 	const ogImageAlt = $derived(
 		card?.imageAlt ??
+			head?.image?.alt ??
 			'MAKROskop: Dansk økonomi, beregnet et århundrede frem – kurve for realt BNP 1985–2100 fra MAKROs grundforløb.'
 	);
 

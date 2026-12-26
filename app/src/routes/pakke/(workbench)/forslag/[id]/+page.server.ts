@@ -1,24 +1,22 @@
 import { error } from '@sveltejs/kit';
 import type { EntryGenerator, PageServerLoad } from './$types';
-import { listedProposals, proposalDescriptionDa } from '$lib/proposal';
-import { PROPOSALS } from '$lib/proposals';
-import { readMeta, readProposalChecks } from '$lib/server/scenarios';
+import type { PageHead } from '$lib/frontpage';
+import { proposalDescriptionDa } from '$lib/proposal';
+import { publishedProposalCard, publishedProposals } from '$lib/server/proposals';
+import { readMeta } from '$lib/server/scenarios';
 
 export const prerender = true;
 
-/** The same gate the page list uses: only proposals whose joint solve is current and within 10 %. */
-function publishable() {
-	const meta = readMeta();
-	return meta.sizing ? listedProposals(PROPOSALS, meta.sizing, readProposalChecks()) : [];
-}
-
-export const entries: EntryGenerator = () => publishable().map((p) => ({ id: p.id }));
+export const entries: EntryGenerator = () => publishedProposals().map((p) => ({ id: p.id }));
 
 export const load: PageServerLoad = ({ params }) => {
-	const p = publishable().find((x) => x.id === params.id);
+	const p = publishedProposals().find((x) => x.id === params.id);
 	if (!p) error(404, 'Ukendt forslag');
-	return {
-		proposalId: p.id,
-		head: { title: `${p.titleDa} regnet i MAKRO · MAKROskop`, description: proposalDescriptionDa(p, readMeta().sizing!) }
+	const card = publishedProposalCard(p);
+	const head: PageHead = {
+		title: `${p.titleDa} regnet i MAKRO · MAKROskop`,
+		description: proposalDescriptionDa(p, readMeta().sizing!),
+		image: { file: card.image, alt: card.imageAlt }
 	};
+	return { proposalId: p.id, head };
 };
