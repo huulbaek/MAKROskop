@@ -1,5 +1,5 @@
 {
-	"version": "2026.12.26",
+	"version": "2026.12.26.2",
 	"date": "2026-12-26",
 	"format": 1,
 	"model": {
@@ -9,10 +9,10 @@
 		"dataBasisDa": "Databanken makrobk fra 1. december 2026"
 	},
 	"license": "CC-BY-4.0",
-	"changelog": "Alle tal er ændret, også grundforløbet: MAKROskop følger nu den udgave af MAKRO, som DREAM lagde ud 18. december 2026 (commit 799d504), med databanken makrobk fra 1. december 2026. Navnet »MAKRO 2026-December« er vores eget; DREAM kalder stadig modellen 2026-September. Ligningerne er uændrede siden oktober, men DREAM har kalibreret modellen på ny. Blandt de nye parametre er en større løntræghed – lønnen reagerer nu typisk kun halvt så kraftigt i stødåret som før – og en finansiel friktion, der lader virksomhedernes diskonteringsrente afhænge af deres frie pengestrømme (rFinAccel er sat fra 0 til 0,15 i de fleste private brancher). Målt på hvert scenaries største nøgletal flytter tallene sig typisk 23 pct. (median) og mere end 10 pct. i 75 af 84 scenarier; rentestødets BNP-virkning i 2030 er nu −0,68 pct. mod før −0,77. I DREAMs grundforløb er den offentlige saldo i 2030 nu 4,1 pct. af BNP mod før 2,4, og timelønnen er 5,8 pct. lavere. MAKROskops løser gengiver fortsat alle 11 stød-kørsler, DREAM har offentliggjort, inden for én milliontedel (se Validering). Forklaringsteksterne er gennemgået mod de nye tal (64 rettelser), og forslagspakken og multiplikatorerne er regnet om.",
+	"changelog": "Ingen scenarietal er ændret. Tabellen over stødenes statiske provenuvirkning (meta.json, sizing) har fået to rækker, Selskabsskat og Aktieskat, som bruges til at sætte forslag i størrelse under Pakker.",
 	"files": {
 		"baseline.json": "b64489aedb73649f6922bb0ec81868d0370de78a593ee942f7a12b245690f5ad",
-		"meta.json": "63d97a406a29d41e4e8ee1c19067f61955279ceb5d033cfdb2ce3a1b4ee0f53a",
+		"meta.json": "c4f2eb8eef177b2c7537ec4d8b6fe4fadf2baff0c909ee16370134535db45d3b",
 		"shocks/AM_bidrag_perm.json": "ee9b85bd875dddc86f79a96957042c0a6c06de1ec01a2b31a5d33d5df5719eb8",
 		"shocks/AM_bidrag_ufin.json": "de2bb0b354a0794e4202af9dc0393e81f9b8394c67aef1f66b9de86ba833d0b6",
 		"shocks/Afgift_erhverv_perm.json": "931423a0375f5f632d7c906c8cee811abdf8905c60599d18ad7c4dc8e0d2309e",
@@ -100,6 +100,12 @@
 	},
 	"earlier": [
 		{
+			"version": "2026.12.26",
+			"date": "2026-12-26",
+			"changelog": "Alle tal er ændret, også grundforløbet: MAKROskop følger nu den udgave af MAKRO, som DREAM lagde ud 18. december 2026 (commit 799d504), med databanken makrobk fra 1. december 2026. Navnet »MAKRO 2026-December« er vores eget; DREAM kalder stadig modellen 2026-September. Ligningerne er uændrede siden oktober, men DREAM har kalibreret modellen på ny. Blandt de nye parametre er en større løntræghed – lønnen reagerer nu typisk kun halvt så kraftigt i stødåret som før – og en finansiel friktion, der lader virksomhedernes diskonteringsrente afhænge af deres frie pengestrømme (rFinAccel er sat fra 0 til 0,15 i de fleste private brancher). Målt på hvert scenaries største nøgletal flytter tallene sig typisk 23 pct. (median) og mere end 10 pct. i 75 af 84 scenarier; rentestødets BNP-virkning i 2030 er nu −0,68 pct. mod før −0,77. I DREAMs grundforløb er den offentlige saldo i 2030 nu 4,1 pct. af BNP mod før 2,4, og timelønnen er 5,8 pct. lavere. MAKROskops løser gengiver fortsat alle 11 stød-kørsler, DREAM har offentliggjort, inden for én milliontedel (se Validering). Forklaringsteksterne er gennemgået mod de nye tal (64 rettelser), og forslagspakken og multiplikatorerne er regnet om.",
+			"url": "https://github.com/huulbaek/makroskop/releases/tag/data-2026.12.26"
+		},
+		{
 			"version": "2026.11.25",
 			"date": "2026-11-25",
 			"changelog": "Alle scenarietal er ændret; grundforløbet er det samme. Tre ting er nye. Scenarierne løses fra DREAMs officielle grundforløb (Model/Gdx/baseline.gdx) i stedet for kalibreringspunktet i modellens zip-fil. De størrelser, modellen først bestemmer året efter – bl.a. virksomhedernes diskonteringsrente – ligger fast i stødåret, som i DREAMs egne kørsler. Og ligningerne kommer fra DREAMs zip-fil af 29. oktober 2026 (MAKRO 2026-September, commit a947c84, fingeraftryk da9b8e59d651). Dermed gengiver MAKROskops løser alle 11 stød-kørsler, DREAM har offentliggjort: genregnet med DREAMs input ligger alle variable, der reagerer på stødet – ca. 1,5 mio. pr. kørsel – inden for én milliontedel af DREAMs tal (se Validering). Målt på hvert scenaries største nøgletal flytter tallene sig typisk 6 pct. (median) og mere end 10 pct. i 24 af 84 scenarier; rentestødets BNP-virkning i 2030 er nu −0,77 pct. mod før −0,83. Forklaringsteksterne er gennemgået mod de nye tal (40 rettelser), og forslagspakken og multiplikatorerne er regnet om.",
@@ -149,8 +155,8 @@
 		}
 	],
 	"zip": {
-		"name": "makroskop-data-2026.12.26.zip",
-		"bytes": 6129071,
-		"sha256": "b9d1c3b88a503032da5d926692092d045ae502c7c27693d1a494f3dca41b9f47"
+		"name": "makroskop-data-2026.12.26.2.zip",
+		"bytes": 6129762,
+		"sha256": "912bd8be950016850018010e8a66ec12b6c2f95942dd305da2dea64c610e314b"
 	}
 }

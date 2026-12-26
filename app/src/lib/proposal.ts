@@ -1,4 +1,4 @@
-/** Proposal presets (makroskop-48o): a published proposal's Finance Ministry figures turned into a
+/** Proposal presets (makroskop-48o): the ministry's published figures for a proposal turned into a
  *  package by one method for every proposal — see docs/superpowers/specs/2026-09-28-proposal-presets-design.md.
  *  kr is the static saldo effect in mia. kr. in the price year, positive = strengthens the balance. */
 
@@ -78,7 +78,7 @@ export function proposalPackage(p: Proposal, sizing: Sizing): ProposalPackage {
 	};
 	for (const e of p.elements) sizeRow(e, 'element');
 	if (p.structural == null) {
-		problems.push('Finansministeriets skøn over den strukturelle beskæftigelse mangler');
+		problems.push('Ministeriets skøn over den strukturelle beskæftigelse mangler');
 	} else {
 		sourceOk(p.structural.source, 'Strukturel virkning');
 		if (p.structural.fte !== 0) {
@@ -129,7 +129,7 @@ export function chainLineDa(row: ChainRow, labels: Record<string, string>): stri
 	const name = labels[row.shock] ?? row.shock;
 	const target = `${name} ×${minus(formatScale(row.scale))}`;
 	if (row.role === 'structural') {
-		return `Strukturel virkning – Finansministeriets skøn: ${formatSigned(row.fte ?? 0)} fuldtidspersoner → ${target}`;
+		return `Strukturel virkning – ministeriets skøn: ${formatSigned(row.fte ?? 0)} fuldtidspersoner → ${target}`;
 	}
 	const kr = row.split
 		? `${row.split.fractionDa} af ${minus(daKr.format(row.split.of))}`
@@ -161,7 +161,7 @@ export function proposalDescriptionDa(p: Proposal, sizing: Sizing): string {
 	// static revenue, so they are named apart from the elements.
 	const extras = [
 		...(financing > 0 ? [`forslagets egen finansiering (${financing} ${financing === 1 ? 'række' : 'rækker'})`] : []),
-		...(structural ? ['Finansministeriets skøn over den strukturelle beskæftigelse'] : [])
+		...(structural ? ['ministeriets skøn over den strukturelle beskæftigelse'] : [])
 	];
 	return (
 		`${p.titleDa} (${p.proposerDa}) regnet i MAKRO med samme metode som alle forslag: ` +

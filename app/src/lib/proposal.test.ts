@@ -95,7 +95,7 @@ describe('card text', () => {
 	});
 	it('words the structural row', () => {
 		const row = proposalPackage(BASE, SIZING).chain.find((r) => r.role === 'structural')!;
-		expect(chainLineDa(row, LABELS)).toBe('Strukturel virkning – Finansministeriets skøn: +3.000 fuldtidspersoner → Arbejdsudbud (beskæftigelse) ×0,1');
+		expect(chainLineDa(row, LABELS)).toBe('Strukturel virkning – ministeriets skøn: +3.000 fuldtidspersoner → Arbejdsudbud (beskæftigelse) ×0,1');
 	});
 	it('names the target by its catalog label, or its catalog name when the label is missing', () => {
 		const financing = proposalPackage(BASE, SIZING).chain[2];
@@ -208,7 +208,7 @@ describe('proposalDescriptionDa', () => {
 	it('counts the sized rows and names only the parts the proposal has', () => {
 		expect(proposalDescriptionDa(BASE, SIZING)).toBe(
 			'Testforslag (Regeringen) regnet i MAKRO med samme metode som alle forslag: 1 element sat i størrelse ' +
-				'efter dets statiske provenu, plus forslagets egen finansiering (1 række) og Finansministeriets skøn over ' +
+				'efter dets statiske provenu, plus forslagets egen finansiering (1 række) og ministeriets skøn over ' +
 				'den strukturelle beskæftigelse. Regnet uden lukkeskat.'
 		);
 	});
@@ -229,7 +229,7 @@ describe('proposalDescriptionDa', () => {
 		);
 		expect(proposalDescriptionDa({ ...BASE, financing: [] }, SIZING)).toBe(
 			'Testforslag (Regeringen) regnet i MAKRO med samme metode som alle forslag: 1 element sat i størrelse ' +
-				'efter dets statiske provenu, plus Finansministeriets skøn over den strukturelle beskæftigelse. ' +
+				'efter dets statiske provenu, plus ministeriets skøn over den strukturelle beskæftigelse. ' +
 				'Regnet uden lukkeskat.'
 		);
 	});

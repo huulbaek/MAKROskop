@@ -2,5 +2,9 @@
 	"personskattereform-2025": {
 		"package": "Beskaeftigelsesfradrag=1.9809&Topskat=-1.7975&Arbejdsudbud_beskaeftigelse=0.1684&Offentlig_varekoeb=-0.8968&Offentlig_Beskaeftigelse=-1.0288",
 		"query": "Beskaeftigelsesfradrag=1.9809&Topskat=-1.7975&Arbejdsudbud_beskaeftigelse=0.1684&Offentlig_varekoeb=-0.8968&Offentlig_Beskaeftigelse=-1.0288&variant=_ufin"
+	},
+	"skattereform-2026": {
+		"package": "Topskat=-2.3519&Selskabsskat=-1.5644&Aktieskat=-0.7025&Arbejdsudbud_beskaeftigelse=0.153",
+		"query": "Topskat=-2.3519&Selskabsskat=-1.5644&Aktieskat=-0.7025&Arbejdsudbud_beskaeftigelse=0.153&variant=_ufin"
 	}
 }

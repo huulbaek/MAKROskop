@@ -32,7 +32,7 @@
 <div class="page">
 	<h1>Sådan regner vi forslag</h1>
 	<p class="lede">
-		Hvert forslag under Pakker er regnet med samme metode: kilden er Finansministeriets egne tal,
+		Hvert forslag under Pakker er regnet med samme metode: kilden er ministeriets egne tal,
 		størrelsen er beregnet – ikke skrevet ind – og resultatet er kontrolleret mod én samlet
 		modelkørsel af hele forslaget. Denne side beskriver metoden trin for trin.
 	</p>
@@ -42,9 +42,9 @@
 		<p>Et forslag kommer med, når tre betingelser er opfyldt:</p>
 		<ol>
 			<li>
-				Finansministeriet har offentliggjort den statiske provenuvirkning for hvert element og
-				den strukturelle beskæftigelsesvirkning – i et lovforslag, en aftaletekst eller et
-				folketingssvar.
+				Finansministeriet eller Skatte- og Vækstministeriet har offentliggjort den statiske
+				provenuvirkning for hvert element og den strukturelle beskæftigelsesvirkning – i et
+				lovforslag (også et udkast, der er sendt i høring), en aftaletekst eller et folketingssvar.
 			</li>
 			<li>Hvert element kan henføres til et instrument, MAKRO har løst.</li>
 			<li>
@@ -69,7 +69,7 @@
 	<section aria-labelledby="stoerrelse">
 		<h2 id="stoerrelse">Hvordan sættes et forslag i størrelse?</h2>
 		<p>
-			Hvert element i et forslag er Finansministeriets egen umiddelbare provenuvirkning – før
+			Hvert element i et forslag er ministeriets egen umiddelbare provenuvirkning – før
 			tilbageløb og adfærd – i mia. kr., opgjort i det år, kilden angiver. Den omregnes til en
 			skalering af det tilsvarende MAKRO-stød:
 		</p>
@@ -111,7 +111,9 @@
 		{/if}
 		<p>
 			Bundskat, Topskat og AM-bidrag er satser på et grundlag (<code>vtX = tX · grundlag</code>):
-			den statiske provenuvirkning er den ændrede sats gange grundlaget.
+			den statiske provenuvirkning er den ændrede sats gange grundlaget. Det samme gælder
+			Selskabsskat, hvor satsen også bestemmer virksomhedsskatten, og Aktieskat, hvor den også
+			bestemmer skatten på udbytter til udlandet; begge provenuer er talt med.
 		</p>
 		<p>
 			Beskæftigelsesfradraget trækkes fra det skattepligtige indkomstgrundlag, så en ændring af
@@ -147,8 +149,8 @@
 			derfor komme udefra.
 		</p>
 		<p>
-			MAKROskop bruger Finansministeriets offentliggjorte skøn over den strukturelle
-			beskæftigelsesvirkning – samme kilde for hvert forslag – og lægger det ind som stødet
+			MAKROskop bruger ministeriets offentliggjorte skøn over den strukturelle
+			beskæftigelsesvirkning – samme slags kilde for hvert forslag – og lægger det ind som stødet
 			Arbejdsudbud (beskæftigelse), opgjort i fuldtidspersoner (forskellen på timer og personer er
 			ikke modelleret):
 		</p>
@@ -178,7 +180,7 @@
 		</p>
 		<p>
 			Skatteelementerne sættes i størrelse efter deres umiddelbare (statiske) provenu, mens
-			Finansministeriet ofte opgør finansieringsbehovet, efter tilbageløb og adfærd er talt med.
+			ministeriet ofte opgør finansieringsbehovet, efter tilbageløb og adfærd er talt med.
 			MAKRO beregner selv tilbageløbet og adfærden, så saldoen bliver ikke nødvendigvis nul, selv om
 			forslagets finansiering er talt med.
 		</p>
@@ -192,7 +194,7 @@
 		<h2 id="ikke">Hvad MAKROskop ikke er</h2>
 		<ul>
 			<li>
-				MAKROskop er ikke Finansministeriets eller DREAMs egen beregning af forslaget – tallene
+				MAKROskop er ikke ministeriets eller DREAMs egen beregning af forslaget – tallene
 				er regnet i MAKRO, med den metode, denne side beskriver.
 			</li>
 			<li>Der er ingen fordelingsvirkning: MAKRO har alder, men ikke indkomstgrupper.</li>

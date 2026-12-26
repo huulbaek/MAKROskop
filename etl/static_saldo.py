@@ -51,9 +51,13 @@ def _pct_of_gdp(ref: Reference, amount: float) -> float:
     return amount / ref.value("vBNP", YEAR) * 100
 
 
-def _rate_tax(shock: str, rate: str, revenue: str) -> Callable[[Reference], float]:
-    """vtX = tX · base (GovRevenues.gms), so the static revenue is vtX · Δt/t."""
-    return lambda ref: _pct_of_gdp(ref, ref.value(revenue, "tot", YEAR) * _relative_change(ref, shock, rate))
+def _rate_tax(shock: str, rate: str, *revenues: tuple[str, ...]) -> Callable[[Reference], float]:
+    """vtX = tX · base (GovRevenues.gms), so the static revenue is vtX · Δt/t, summed over every
+    revenue the rate sets."""
+    def formula(ref: Reference) -> float:
+        revenue = sum(ref.value(symbol, *keys, YEAR) for symbol, *keys in revenues)
+        return _pct_of_gdp(ref, revenue * _relative_change(ref, shock, rate))
+    return formula
 
 
 def _beskaeftigelsesfradrag(ref: Reference) -> float:
@@ -74,9 +78,13 @@ def _spending(shock: str, *inputs: tuple[str, ...]) -> Callable[[Reference], flo
 
 
 STATIC_SALDO: dict[str, Callable[[Reference], float]] = {
-    "Bundskat": _rate_tax("Bundskat", "tBund", "vtBund"),
-    "Topskat": _rate_tax("Topskat", "tTop", "vtTop"),
-    "AM_bidrag": _rate_tax("AM_bidrag", "tAMbidrag", "vtHhAM"),
+    "Bundskat": _rate_tax("Bundskat", "tBund", ("vtBund", "tot")),
+    "Topskat": _rate_tax("Topskat", "tTop", ("vtTop", "tot")),
+    "AM_bidrag": _rate_tax("AM_bidrag", "tAMbidrag", ("vtHhAM", "tot")),
+    # tSelskab also sets the tax on unincorporated firms (:351); vtSelskabRest is 0 in 2030.
+    "Selskabsskat": _rate_tax("Selskabsskat", "tSelskab", ("vtSelskab", "tot"), ("vtVirksomhed", "tot")),
+    # tAktieTop also sets the tax on dividends paid abroad (:310).
+    "Aktieskat": _rate_tax("Aktieskat", "tAktieTop", ("vtAktieHh", "tot"), ("vtAktieUdl",)),
     "Beskaeftigelsesfradrag": _beskaeftigelsesfradrag,
     "Offentligt_forbrug": _spending("Offentligt_forbrug", ("vR", "off"), ("vE", "off"), ("vLoensum", "off"),
                                     ("vI_s", "iTot", "off")),

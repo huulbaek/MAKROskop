@@ -10,5 +10,17 @@
   },
   "maxGapPct": 0.47,
   "exported": "2026-12-26"
+ },
+ "skattereform-2026": {
+  "query": "Topskat=-2.3519&Selskabsskat=-1.5644&Aktieskat=-0.7025&Arbejdsudbud_beskaeftigelse=0.153&variant=_ufin",
+  "gapPct": {
+   "qBNP": 0.87,
+   "nL": 2.18,
+   "saldo2bnp": 0.28,
+   "qC": 0.17,
+   "vhW": 0.5
+  },
+  "maxGapPct": 2.18,
+  "exported": "2026-12-26"
  }
 }

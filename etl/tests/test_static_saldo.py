@@ -23,12 +23,22 @@ REF = FakeReference({
     ("tKirke", "2030"): 0.0087, ("ftKirke", "2030"): 1.0, ("rtKirke", "2030"): 0.697,
     ("vR", "off", "2030"): 233.1, ("vE", "off", "2030"): 12.22,
     ("vLoensum", "off", "2030"): 419.26, ("vI_s", "iTot", "off", "2030"): 103.11,
+    ("tSelskab", "2030"): 0.22, ("vtSelskab", "tot", "2030"): 102.73, ("vtVirksomhed", "tot", "2030"): 2.56,
+    ("tAktieTop", "2030"): 0.42, ("vtAktieHh", "tot", "2030"): 47.31, ("vtAktieUdl", "2030"): 9.12,
 })
 
 
 def test_a_rate_tax_is_its_revenue_times_the_relative_rate_change() -> None:
     assert ss.STATIC_SALDO["Bundskat"](REF) == pytest.approx(175.49 * 0.01 / 0.1201 / 2747.2 * 100)
     assert ss.STATIC_SALDO["Topskat"](REF) == pytest.approx(22.75 * 0.01 / 0.15 / 2747.2 * 100)
+
+
+def test_the_corporate_rate_also_sets_the_tax_on_unincorporated_firms() -> None:
+    assert ss.STATIC_SALDO["Selskabsskat"](REF) == pytest.approx((102.73 + 2.56) * 0.01 / 0.22 / 2747.2 * 100)
+
+
+def test_the_share_tax_is_paid_by_households_and_by_foreign_owners() -> None:
+    assert ss.STATIC_SALDO["Aktieskat"](REF) == pytest.approx((47.31 + 9.12) * 0.01 / 0.42 / 2747.2 * 100)
 
 
 def test_a_higher_fradrag_costs_its_kommune_and_kirke_value() -> None:

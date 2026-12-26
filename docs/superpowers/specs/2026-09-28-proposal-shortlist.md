@@ -220,3 +220,54 @@ other "En frisk start" elements; the question-asker for SAU 133.
    total is 5.300 ([A] s. 10; [B] Tabel 6), less the seniorpræmie's 100 ([B] Tabel 6 per-element split) since
    the seniorpræmie itself has no MAKRO instrument (skattefri engangspræmie) and is listed in `omittedDa`.
    Source index for the structural row: [B].
+
+---
+
+## Update 2026-12-26: skattereform 2026, first draft bill — `skattereform-2026` (makroskop-gnp.12)
+
+§3 above failed rule (a) because no static figures were published. They now are, for the part of the agreement
+that is in the first draft bill.
+
+- Agreement: "Aftale om skattereform", 12 November 2026, regeringen (S, SF, M, RV) and Dansk Folkeparti. Its fact
+  sheets give revenue only after tilbageløb og adfærd.
+- [A] Skatte- og Vækstministeriet, "Udkast til forslag til lov om ændring af personskatteloven, selskabsskatteloven,
+  aktiesparekontoloven og forskellige andre love (Udmøntning af dele af »Aftale om skattereform«)", J.nr. 2026-5058,
+  11 December 2026. In consultation until 11 January 2027: https://hoeringsportalen.dk/Hearing/Details/71954.
+  Tables on s. 31-37. (ft.dk refuses automated access; hoeringsportalen.dk does not.)
+- [B] fact sheet, revenue: https://svmn.dk/media/volcsvze/faktaark-provenumaessige-konsekvenser-tilgaengelig-version.pdf
+- [C] fact sheet, labour supply and GDP: https://svmn.dk/media/bgddvzip/faktaark-arbejdsudbud-og-bnp-virkninger-tilgaengelig-version.pdf
+- Status: `forslag` (a draft, not yet put before Folketinget; figures can change).
+
+| element | umiddelbar virkning 2030, mio. kr. (2027-niveau) | table in [A] | fuldtidspersoner ([A] tabel 3.1.1) | shock |
+|---|---|---|---|---|
+| Afskaffelse af mellemskatten | −4.400 | 3.1.1.1 | 3.600 | Topskat (mapped) |
+| Selskabsskat 22 → 19 pct. | −10.300 | 3.1.2.1 | 1.250 with the row below | Selskabsskat |
+| Virksomhedsskat, same cut | −700 (varigt 0) | 3.1.2.2 | see above | Selskabsskat (same rate in MAKRO) |
+| Loft på aktiesparekontoen | −650 | 3.1.3.1 | 100 | Aktieskat (mapped) |
+| Progressionsgrænse for aktieindkomst | −450 | 3.1.4.1 | 100 | Aktieskat (mapped) |
+| Merfradrag for forsøg og forskning afskaffes | +1.625 | 3.1.5.1 | −250 | Selskabsskat (mapped), financing row |
+| Underskud højst 15 år | +650 | 3.1.6.1 | −75 | Selskabsskat (mapped), financing row |
+| Momsfrist for store virksomheder | +175 | 3.1.7.1 | −25 | none: a payment deadline, not a rate → `omittedDa` |
+| Arbejdsskadeafgift | +700 (+450 after compensation of public employers) | 3.1.8.1, 3.1.8.2 | −50 | none solved → `omittedDa` |
+| Skattefri gaver | +150 (varigt 25) | 3.1.9.1 | 0 | none → `omittedDa` |
+
+Structural row: 3.600 + 1.250 + 100 + 100 − 250 − 75 = **4.725**, the modelled elements only (same rule as the
+seniorpræmie in §1).
+
+Checked in the December model:
+- `snL` does not respond to Selskabsskat, Aktieskat or Topskat in the long run, so the ministry's employment
+  estimate is not counted twice.
+- `tSelskab` also sets `vtVirksomhed`, and `tAktieTop` also sets `vtAktieUdl`; both are in the static formulas.
+- MAKRO's own static revenue of 3 pct.-point on `tSelskab` is about 16.7 mia. kr. (2027) against the ministry's 11.0:
+  MAKRO has one rate for every industry, while the draft leaves out the financial sector. At equal revenue the
+  gross cut is 1.97 pct.-point, not 3, so the effect on investment and GDP is about a third smaller than at the
+  statutory cut.
+- [C] puts the GDP effect of the corporate tax cut at 35.6 mia. kr. in 2030 (about 1 pct.). MAKRO gives 0.2 pct. in
+  2060 at the ministry's revenue and 0.3 pct. at the full 3 pct.-point.
+
+For the owner:
+1. Is a consultation draft enough for the inclusion rule? The rule on /pakke/metode/ said "lovforslag"; the draft
+   text now says "også et udkast, der er sendt i høring".
+2. The bill holds most of the cuts and little of the financing: 2.1 of 6.55 mia. kr. (after behaviour) is
+   modelled. The rest has no static figures. The card says so.
+3. Liberal Alliance's personal-tax part was to be paired with this reform (decision of 2026-09-28).
